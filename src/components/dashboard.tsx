@@ -4,12 +4,14 @@ import { useState, useMemo } from "react";
 import { FileUploader } from "@/components/file-uploader";
 import { DataViewLogo } from "@/components/icons";
 import { Button } from "./ui/button";
-import { BarChart, Book, ChevronsRight, Filter, HardDrive, LayoutGrid, Lightbulb, ListFilter, MoreHorizontal } from "lucide-react";
+import { BarChart, Book, ChevronsRight, Download, Filter, HardDrive, LayoutGrid, Lightbulb, ListFilter, MoreHorizontal } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { RadialBar, RadialBarChart } from "recharts";
 import { Bar, BarChart as BarChartComponent, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, AreaChart, Area } from 'recharts';
 import type { ParsedData } from "@/lib/parsers";
+import { exportToCsv, exportToXlsx } from "@/lib/exporters";
+import { saveAs } from "file-saver";
 
 
 export function Dashboard() {
@@ -27,6 +29,22 @@ export function Dashboard() {
     setFileName("");
     setKey(prevKey => prevKey + 1);
   };
+
+  const handleExport = (format: 'csv' | 'xlsx') => {
+    if (!parsedData) return;
+
+    const baseFileName = fileName.split('.').slice(0, -1).join('.');
+
+    if (format === 'csv') {
+      const csv = exportToCsv(parsedData.data, parsedData.headers);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      saveAs(blob, `${baseFileName}.csv`);
+    } else if (format === 'xlsx') {
+      const xlsx = exportToXlsx(parsedData.data, parsedData.headers);
+      saveAs(xlsx, `${baseFileName}.xlsx`);
+    }
+  };
+
 
   const {
     kpis,
@@ -131,6 +149,22 @@ export function Dashboard() {
             <Button variant="link" className="text-lg text-gray-500">Story</Button>
         </nav>
         <div className="flex items-center w-auto gap-2 ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" disabled={!parsedData}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => handleExport('csv')}>
+                  Export as CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleExport('xlsx')}>
+                  Export as XLSX
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline"><Book className="w-4 h-4 mr-2"/> Overview <ChevronsRight className="w-4 h-4 ml-2"/></Button>
             <Button variant="ghost" size="icon" disabled><ChevronsRight className="w-5 h-5 transform rotate-180" /></Button>
             <Button variant="ghost" size="icon"><ChevronsRight className="w-5 h-5" /></Button>
@@ -247,5 +281,3 @@ export function Dashboard() {
     </div>
   );
 }
-
-    
