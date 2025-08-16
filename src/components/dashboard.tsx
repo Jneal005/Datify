@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { FileUploader } from "@/components/file-uploader";
 import { DataTable } from "@/components/data-table";
 import { DataChart } from "@/components/data-chart";
+import { DataComparison } from "@/components/data-comparison";
 import { AiInsights } from "@/components/ai-insights";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { inferColumnTypes, type ColumnType } from "@/lib/utils";
@@ -17,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { Download, File as FileIcon, BarChart4, Lightbulb } from "lucide-react";
+import { Download, File as FileIcon, BarChart4, Lightbulb, ScatterChart } from "lucide-react";
 
 export function Dashboard() {
   const [parsedData, setParsedData] = useState<ParsedData | null>(null);
@@ -97,6 +98,7 @@ export function Dashboard() {
             <TabsList className="w-full sm:w-auto self-start">
             <TabsTrigger value="data"><FileIcon className="w-4 h-4 mr-2"/>Data</TabsTrigger>
             <TabsTrigger value="chart"><BarChart4 className="w-4 h-4 mr-2"/>Chart</TabsTrigger>
+            <TabsTrigger value="comparison"><ScatterChart className="w-4 h-4 mr-2"/>Comparison</TabsTrigger>
             <TabsTrigger value="insights"><Lightbulb className="w-4 h-4 mr-2"/>AI Insights</TabsTrigger>
             </TabsList>
             <TabsContent value="data" className="flex-grow mt-4 h-0">
@@ -104,6 +106,9 @@ export function Dashboard() {
             </TabsContent>
             <TabsContent value="chart" className="flex-grow mt-4 h-0">
                 <DataChart columns={headers} data={data} columnTypes={columnTypes} />
+            </TabsContent>
+            <TabsContent value="comparison" className="flex-grow mt-4 h-0">
+                <DataComparison columns={headers} data={data} columnTypes={columnTypes} />
             </TabsContent>
             <TabsContent value="insights" className="flex-grow mt-4">
                 <AiInsights columns={headers} data={data} columnTypes={columnTypes} />

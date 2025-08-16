@@ -19,21 +19,24 @@ export const inferColumnTypes = (data: Record<string, any>[]): Record<string, Co
     const sample = data.slice(0, 100).map(row => row[header]);
     
     // Rule 1: If all values are unique, it's likely an ID column, classify as 'other'
-    const uniqueValues = new Set(sample.map(v => String(v)));
+    const uniqueValues = new Set(sample.map(v => String(v).trim()));
     if (uniqueValues.size === sample.length && rowCount > 20) {
         columnTypes[header] = 'other';
         continue;
     }
 
     // Rule 2: Attempt to identify numeric columns.
-    const isNumeric = sample.every(value => {
-      if (value === null || value === undefined || String(value).trim() === '') return true; // Treat blanks as neutral
-      // Allow currency and percentage signs
-      const cleanedValue = String(value).replace(/[,%$]/g, '');
-      return !isNaN(Number(cleanedValue));
-    });
+    let numericCount = 0;
+    for (const value of sample) {
+        if (value === null || value === undefined || String(value).trim() === '') continue;
+        const cleanedValue = String(value).replace(/[,%$]/g, '');
+        if (!isNaN(Number(cleanedValue))) {
+            numericCount++;
+        }
+    }
 
-    if (isNumeric) {
+    // If over 80% of the sampled values are numeric, classify as numeric
+    if (numericCount / sample.length > 0.8) {
       columnTypes[header] = 'numeric';
       continue;
     }
