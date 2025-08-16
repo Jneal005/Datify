@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from './ui/button';
-import { Download, PieChart as PieChartIcon, BarChart as BarChartIcon } from 'lucide-react';
+import { Download, PieChart as PieChartIcon, BarChart4 as BarChartIcon } from 'lucide-react';
 import {
   Tooltip as UiTooltip,
   TooltipContent,
@@ -54,7 +54,7 @@ export function DataChart({ data, columns, columnTypes }: DataChartProps) {
     if (selectedColumnType !== 'categorical') {
       setChartType('bar');
     }
-  }, [selectedColumnType]);
+  }, [selectedColumnType, selectedColumn]);
 
 
   const chartData = useMemo(() => {
