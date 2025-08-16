@@ -92,3 +92,5 @@ export function parseXlsxFile(arrayBuffer: ArrayBuffer): ParsedData {
   const headers = Object.keys(jsonData[0]);
   return { headers, data: jsonData };
 }
+
+    

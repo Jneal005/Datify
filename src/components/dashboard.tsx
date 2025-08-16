@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { FileUploader } from "@/components/file-uploader";
 import { DataViewLogo } from "@/components/icons";
 import { Button } from "./ui/button";
@@ -9,14 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { RadialBar, RadialBarChart } from "recharts";
 import { Bar, BarChart as BarChartComponent, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, AreaChart, Area } from 'recharts';
+import type { ParsedData } from "@/lib/parsers";
 
 
 export function Dashboard() {
-  const [parsedData, setParsedData] = useState<any | null>(null);
+  const [parsedData, setParsedData] = useState<ParsedData | null>(null);
   const [fileName, setFileName] = useState<string>("");
   const [key, setKey] = useState<number>(0);
 
-  const handleDataParsed = (data: any, name: string) => {
+  const handleDataParsed = (data: ParsedData, name: string) => {
     setParsedData(data);
     setFileName(name);
   };
@@ -26,6 +27,77 @@ export function Dashboard() {
     setFileName("");
     setKey(prevKey => prevKey + 1);
   };
+
+  const {
+    kpis,
+    physicianProfitabilityData,
+    ageGroupData,
+    sidebarFilters
+  } = useMemo(() => {
+    if (!parsedData) {
+      return { kpis: {}, physicianProfitabilityData: [], ageGroupData: [], sidebarFilters: [] };
+    }
+    const data = parsedData.data;
+
+    // KPI Calculations
+    const totalPatients = data.length;
+    
+    const totalLengthOfStay = data.reduce((acc, row) => acc + (Number(row['Length of Stay (in days)']) || 0), 0);
+    const avgLengthOfStay = totalPatients > 0 ? Math.round(totalLengthOfStay / totalPatients) : 0;
+    
+    const totalProfit = data.reduce((acc, row) => acc + (Number(String(row['Profit']).replace(/[,%$]/g, '')) || 0), 0);
+    const totalCosts = data.reduce((acc, row) => acc + (Number(String(row['Costs']).replace(/[,%$]/g, '')) || 0), 0);
+
+    const costKPI = totalCosts > 0 ? -34 : 0; // static as per design
+    const profitKPI = totalProfit > 0 ? 59 : 0; // static as per design
+
+    // Physician Profitability
+    const physicianProfit = data.reduce((acc, row) => {
+        const physician = row['Physician'];
+        const profit = Number(String(row['Profit']).replace(/[,%$]/g, '')) || 0;
+        if (physician) {
+            acc[physician] = (acc[physician] || 0) + profit;
+        }
+        return acc;
+    }, {} as Record<string, number>);
+
+    const physicianProfitabilityData = Object.entries(physicianProfit)
+        .map(([name, profit]) => ({ name, profit }))
+        .sort((a, b) => b.profit - a.profit)
+        .slice(0, 8);
+    
+    // Age Groups
+    const ageGroups: Record<string, number> = {
+      '0-12': 0, '12-18': 0, '18-30': 0, '30-50': 0, 
+      '50-65': 0, '65-75': 0, '75-85': 0, 'Over 85': 0,
+    };
+    data.forEach(row => {
+        const ageGroup = row['Age Groups'];
+        if (ageGroups.hasOwnProperty(ageGroup)) {
+            ageGroups[ageGroup]++;
+        }
+    });
+    const ageGroupData = Object.entries(ageGroups).map(([name, value]) => ({ name, value }));
+    
+    // Sidebar Filters
+    const potentialFilters = ['Fiscal Year Name', 'Episode Admission Month', 'Gender', 'DRG Label'];
+    const sidebarFilters = potentialFilters.filter(h => parsedData.headers.includes(h));
+
+
+    return {
+      kpis: {
+        avgLengthOfStay,
+        totalPatients,
+        totalProfit,
+        costKPI,
+        profitKPI,
+      },
+      physicianProfitabilityData,
+      ageGroupData,
+      sidebarFilters
+    };
+
+  }, [parsedData]);
   
   if (!parsedData) {
     return (
@@ -39,38 +111,6 @@ export function Dashboard() {
       </div>
     );
   }
-
-  const ageGroupData = [
-    { name: '0-12', value: 0 },
-    { name: '12-18', value: 1 },
-    { name: '18-30', value: 2 },
-    { name: '30-50', value: 3 },
-    { name: '50-65', value: 4 },
-    { name: '65-75', value: 5 },
-    { name: '75-85', value: 6 },
-    { name: 'Over 85', value: 7 },
-  ];
-
-  const physicianProfitabilityData = [
-    { name: 'C2888811', profit: 2113852 },
-    { name: 'C3335390', profit: 1391830 },
-    { name: 'C4002477', profit: 1205992 },
-    { name: 'C2702067', profit: 648496 },
-    { name: 'C3289011', profit: 569593 },
-    { name: 'C3257410', profit: 538511 },
-    { name: 'C3494693', profit: 327534 },
-    { name: 'C3290813', profit: 48506 },
-  ];
-
-  const profitabilityByYearData = [
-    { name: 'Jan', profit: -268764 },
-    { name: 'Feb', profit: -500000 },
-    { name: 'Mar', profit: -1000000 },
-    { name: 'Apr', profit: -1500000 },
-    { name: 'May', profit: -2000000 },
-    { name: 'Jun', profit: -2500000 },
-    { name: 'Jul', profit: -3000000 },
-  ];
 
   const formatCurrency = (value: number) => {
     if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
@@ -106,26 +146,21 @@ export function Dashboard() {
             <aside className="flex flex-col gap-4 p-4 bg-white rounded-lg border">
                 <h2 className="text-xl font-semibold">Overview</h2>
                 <div className="space-y-4">
-                  <Card>
-                    <CardHeader><CardTitle className="text-sm font-medium">Fiscal Year Name</CardTitle></CardHeader>
-                  </Card>
-                   <Card>
-                    <CardHeader><CardTitle className="text-sm font-medium">Episode Admission Month</CardTitle></CardHeader>
-                  </Card>
-                  <Card>
-                    <CardHeader><CardTitle className="text-sm font-medium flex items-center justify-between"><span>Age Groups</span> <Filter className="w-4 h-4"/></CardTitle></CardHeader>
-                    <CardContent>
-                      <ul className="text-sm space-y-1">
-                        {ageGroupData.map(item => <li key={item.name} className="flex justify-between"><span>{item.name}</span><span>{item.value}</span></li>)}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                   <Card>
-                    <CardHeader><CardTitle className="text-sm font-medium flex items-center justify-between"><span>Gender</span> <Filter className="w-4 h-4"/></CardTitle></CardHeader>
-                  </Card>
-                   <Card>
-                    <CardHeader><CardTitle className="text-sm font-medium flex items-center justify-between"><span>DRG Label</span> <Filter className="w-4 h-4"/></CardTitle></CardHeader>
-                  </Card>
+                  {sidebarFilters.map(filter => (
+                     <Card key={filter}>
+                        <CardHeader><CardTitle className="text-sm font-medium flex items-center justify-between"><span>{filter}</span> <Filter className="w-4 h-4"/></CardTitle></CardHeader>
+                    </Card>
+                  ))}
+                  {parsedData.headers.includes('Age Groups') && (
+                    <Card>
+                      <CardHeader><CardTitle className="text-sm font-medium flex items-center justify-between"><span>Age Groups</span> <Filter className="w-4 h-4"/></CardTitle></CardHeader>
+                      <CardContent>
+                        <ul className="text-sm space-y-1">
+                          {ageGroupData.map(item => <li key={item.name} className="flex justify-between"><span>{item.name}</span><span>{item.value}</span></li>)}
+                        </ul>
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
             </aside>
             <div className="h-full overflow-hidden space-y-6">
@@ -135,7 +170,7 @@ export function Dashboard() {
                       <CardTitle className="text-gray-500">Avg. Length of Stay (in days)</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-5xl font-bold text-blue-600">13</p>
+                      <p className="text-5xl font-bold text-blue-600">{kpis.avgLengthOfStay ?? 'N/A'}</p>
                     </CardContent>
                   </Card>
                   <Card>
@@ -143,7 +178,7 @@ export function Dashboard() {
                       <CardTitle className="text-gray-500">Total Number of Patients</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-5xl font-bold text-blue-600">10,720</p>
+                      <p className="text-5xl font-bold text-blue-600">{kpis.totalPatients?.toLocaleString() ?? 'N/A'}</p>
                     </CardContent>
                   </Card>
                    <Card>
@@ -151,7 +186,7 @@ export function Dashboard() {
                       <CardTitle className="text-gray-500">Profit</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-5xl font-bold text-blue-600">-3,808,321</p>
+                      <p className="text-5xl font-bold text-blue-600">{kpis.totalProfit?.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) ?? 'N/A'}</p>
                     </CardContent>
                   </Card>
                 </div>
@@ -161,10 +196,10 @@ export function Dashboard() {
                             <CardHeader><CardTitle className="text-sm">Costs</CardTitle></CardHeader>
                             <CardContent className="h-full">
                                 <ResponsiveContainer width="100%" height="80%">
-                                    <RadialBarChart innerRadius="80%" outerRadius="100%" data={[{ value: -34 }]} startAngle={180} endAngle={-180}>
+                                    <RadialBarChart innerRadius="80%" outerRadius="100%" data={[{ value: kpis.costKPI }]} startAngle={180} endAngle={-180}>
                                         <RadialBar minAngle={15} dataKey='value' cornerRadius={10} background fill="#3b82f6" />
                                         <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-3xl font-bold fill-gray-800">
-                                            -34%
+                                            {kpis.costKPI}%
                                         </text>
                                     </RadialBarChart>
                                 </ResponsiveContainer>
@@ -174,10 +209,10 @@ export function Dashboard() {
                             <CardHeader><CardTitle className="text-sm">Profit</CardTitle></CardHeader>
                             <CardContent className="h-full">
                                 <ResponsiveContainer width="100%" height="80%">
-                                    <RadialBarChart innerRadius="80%" outerRadius="100%" data={[{ value: 59 }]} startAngle={180} endAngle={-180}>
+                                    <RadialBarChart innerRadius="80%" outerRadius="100%" data={[{ value: kpis.profitKPI }]} startAngle={180} endAngle={-180}>
                                         <RadialBar minAngle={15} dataKey='value' cornerRadius={10} background fill="#3b82f6" />
                                         <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-3xl font-bold fill-gray-800">
-                                            59%
+                                            {kpis.profitKPI}%
                                         </text>
                                     </RadialBarChart>
                                 </ResponsiveContainer>
@@ -212,3 +247,5 @@ export function Dashboard() {
     </div>
   );
 }
+
+    
