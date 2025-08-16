@@ -2,7 +2,7 @@ import { Dashboard } from "@/components/dashboard";
 
 export default function Home() {
   return (
-    <main>
+    <main className="flex flex-col h-screen">
       <Dashboard />
     </main>
   );
