@@ -5,28 +5,41 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export type ColumnType = "numeric" | "categorical";
+export type ColumnType = "numeric" | "categorical" | "other";
 
 export const inferColumnTypes = (data: Record<string, any>[]): Record<string, ColumnType> => {
   const columnTypes: Record<string, ColumnType> = {};
   if (!data || data.length === 0) return columnTypes;
 
   const headers = Object.keys(data[0]);
+  const rowCount = data.length;
+
   for (const header of headers) {
     // Check the first 100 rows to infer type
     const sample = data.slice(0, 100).map(row => row[header]);
     
-    // Attempt to identify numeric columns. If a value is not a valid number (after cleaning), it's not numeric.
+    // Rule 1: If all values are unique, it's likely an ID column, classify as 'other'
+    const uniqueValues = new Set(sample.map(v => String(v)));
+    if (uniqueValues.size === sample.length && rowCount > 20) {
+        columnTypes[header] = 'other';
+        continue;
+    }
+
+    // Rule 2: Attempt to identify numeric columns.
     const isNumeric = sample.every(value => {
       if (value === null || value === undefined || String(value).trim() === '') return true; // Treat blanks as neutral
-      return !isNaN(Number(String(value).replace(/[,%$]/g, '')));
+      // Allow currency and percentage signs
+      const cleanedValue = String(value).replace(/[,%$]/g, '');
+      return !isNaN(Number(cleanedValue));
     });
 
     if (isNumeric) {
       columnTypes[header] = 'numeric';
-    } else {
-      columnTypes[header] = 'categorical';
+      continue;
     }
+
+    // Rule 3: If not numeric, and not all unique, it's categorical
+    columnTypes[header] = 'categorical';
   }
   return columnTypes;
 }

@@ -7,6 +7,9 @@ import {
   BarChart,
   Line,
   LineChart,
+  Pie,
+  PieChart,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -21,15 +24,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Card, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Download } from 'lucide-react';
+import { Download, PieChart as PieChartIcon, BarChart as BarChartIcon } from 'lucide-react';
 import {
   Tooltip as UiTooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
 interface DataChartProps {
   data: Record<string, any>[];
@@ -37,9 +40,22 @@ interface DataChartProps {
   columnTypes: Record<string, ColumnType>;
 }
 
+const CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+
 export function DataChart({ data, columns, columnTypes }: DataChartProps) {
-  const [selectedColumn, setSelectedColumn] = useState<string>(columns[0]);
+  const [selectedColumn, setSelectedColumn] = useState<string>(columns.filter(c => columnTypes[c] !== 'other')[0] || columns[0]);
+  const [chartType, setChartType] = useState<'bar' | 'pie'>('bar');
   const chartRef = useRef<HTMLDivElement>(null);
+
+  const selectedColumnType = columnTypes[selectedColumn];
+
+  // Reset chart type if column type changes
+  useMemo(() => {
+    if (selectedColumnType !== 'categorical') {
+      setChartType('bar');
+    }
+  }, [selectedColumnType]);
+
 
   const chartData = useMemo(() => {
     if (!selectedColumn) return [];
@@ -69,7 +85,6 @@ export function DataChart({ data, columns, columnTypes }: DataChartProps) {
     return [];
   }, [data, selectedColumn, columnTypes]);
   
-  const selectedColumnType = columnTypes[selectedColumn];
 
   const renderChart = () => {
     if (!selectedColumn || chartData.length === 0) {
@@ -77,6 +92,19 @@ export function DataChart({ data, columns, columnTypes }: DataChartProps) {
     }
 
     if (selectedColumnType === 'categorical') {
+        if (chartType === 'pie') {
+            return (
+                <PieChart>
+                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} />
+                    <Legend />
+                    <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={Math.min(200, (chartRef.current?.offsetHeight || 400) / 2 - 40)} label>
+                         {chartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                        ))}
+                    </Pie>
+                </PieChart>
+            )
+        }
       return (
         <BarChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false}/>
@@ -106,20 +134,30 @@ export function DataChart({ data, columns, columnTypes }: DataChartProps) {
   return (
     <div className="flex flex-col h-full">
       <div className="flex flex-col items-start gap-4 mb-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap gap-2">
             <h3 className="text-lg font-semibold">Visualize Column:</h3>
             <Select value={selectedColumn} onValueChange={setSelectedColumn}>
                 <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Select a column" />
                 </SelectTrigger>
                 <SelectContent>
-                    {columns.map((col) => (
+                    {columns.filter(c => columnTypes[c] !== 'other').map((col) => (
                     <SelectItem key={col} value={col}>
                         {col}
                     </SelectItem>
                     ))}
                 </SelectContent>
             </Select>
+            {selectedColumnType === 'categorical' && (
+                <ToggleGroup type="single" value={chartType} onValueChange={(value) => {if(value) setChartType(value as 'bar' | 'pie')}} size="sm">
+                    <ToggleGroupItem value="bar" aria-label="Bar chart">
+                        <BarChartIcon className="w-4 h-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="pie" aria-label="Pie chart">
+                        <PieChartIcon className="w-4 h-4" />
+                    </ToggleGroupItem>
+                </ToggleGroup>
+            )}
         </div>
         <div className="flex gap-2 ml-auto">
             <TooltipProvider>
