@@ -4,7 +4,7 @@ import './globals.css';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'DataView',
+  title: 'Data Visuals',
   description: 'Upload a data file and instantly get an interactive visual dashboard.',
 };
 

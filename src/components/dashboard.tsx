@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { FileUploader } from "@/components/file-uploader";
-import { DataViewLogo } from "@/components/icons";
+import { DataVisualsLogo } from "@/components/icons";
 import { Button } from "./ui/button";
 import { BarChart, Book, ChevronsRight, Download, Filter, HardDrive, LayoutGrid, Lightbulb, ListFilter, MoreHorizontal } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -121,8 +121,8 @@ export function Dashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gray-50">
         <div className="text-center">
-            <DataViewLogo className="w-16 h-16 mx-auto mb-4 text-blue-600" />
-            <h1 className="text-4xl font-bold tracking-tighter text-gray-900">Patient Costing Analysis</h1>
+            <DataVisualsLogo className="w-16 h-16 mx-auto mb-4 text-blue-600" />
+            <h1 className="text-4xl font-bold tracking-tighter text-gray-900">Data Visuals</h1>
             <p className="text-lg text-gray-500 mt-2">Upload your data to get started</p>
         </div>
         <FileUploader key={key} onDataParsed={handleDataParsed} />
@@ -142,7 +142,7 @@ export function Dashboard() {
       <header className="flex items-center h-16 px-4 border-b shrink-0 md:px-6 bg-white">
         <div className="flex items-center gap-2">
             <Button variant="outline" size="icon"><LayoutGrid className="w-5 h-5"/></Button>
-            <h1 className="text-lg font-semibold">Patient Costing</h1>
+            <h1 className="text-lg font-semibold">Data Visuals</h1>
         </div>
         <nav className="flex items-center gap-4 mx-auto">
             <Button variant="link" className="text-lg text-orange-500 font-semibold border-b-2 border-orange-500">Analysis</Button>
