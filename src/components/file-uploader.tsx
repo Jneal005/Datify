@@ -5,7 +5,7 @@ import { useDropzone } from "react-dropzone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UploadCloud, FileCheck, FileX } from "lucide-react";
-import { parseDelimitedFile, ParsedData } from "@/lib/parsers";
+import { parseDelimitedFile, parseXlsxFile, ParsedData } from "@/lib/parsers";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +24,15 @@ export function FileUploader({ onDataParsed }: FileUploaderProps) {
     setIsProcessing(true);
 
     try {
-      const text = await file.text();
-      const parsedData = parseDelimitedFile(text);
+      let parsedData: ParsedData;
+      if (file.name.endsWith('.xlsx')) {
+        const arrayBuffer = await file.arrayBuffer();
+        parsedData = parseXlsxFile(arrayBuffer);
+      } else {
+        const text = await file.text();
+        parsedData = parseDelimitedFile(text);
+      }
+      
 
       if (parsedData.data.length === 0 || parsedData.headers.length === 0) {
         throw new Error("Could not parse file. Please check the format.");
@@ -45,7 +52,8 @@ export function FileUploader({ onDataParsed }: FileUploaderProps) {
         description: message,
         variant: "destructive",
       });
-      setIsProcessing(false);
+    } finally {
+        setIsProcessing(false);
     }
   }, [onDataParsed, toast]);
 
@@ -54,6 +62,7 @@ export function FileUploader({ onDataParsed }: FileUploaderProps) {
     accept: {
       'text/csv': ['.csv'],
       'text/tab-separated-values': ['.tsv', '.txt'],
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
     },
     maxFiles: 1,
     disabled: isProcessing,
@@ -63,7 +72,7 @@ export function FileUploader({ onDataParsed }: FileUploaderProps) {
     <Card className="w-full max-w-lg mx-auto">
       <CardHeader>
         <CardTitle>Upload Your Data</CardTitle>
-        <CardDescription>Upload a CSV or TSV file to generate an interactive dashboard.</CardDescription>
+        <CardDescription>Upload a CSV, TSV or XLSX file to generate an interactive dashboard.</CardDescription>
       </CardHeader>
       <CardContent>
         <div

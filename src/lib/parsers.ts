@@ -1,3 +1,5 @@
+import * as XLSX from 'xlsx';
+
 export interface ParsedData {
   headers: string[];
   data: Record<string, any>[];
@@ -70,4 +72,23 @@ function parseLine(line: string, delimiter: string): string[] {
     result.push(current.trim());
 
     return result;
+}
+
+/**
+ * Parses an XLSX file from an ArrayBuffer.
+ * @param arrayBuffer The file content as an ArrayBuffer.
+ * @returns An object with headers and data.
+ */
+export function parseXlsxFile(arrayBuffer: ArrayBuffer): ParsedData {
+  const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+  const sheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[sheetName];
+  const jsonData = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet);
+
+  if (jsonData.length === 0) {
+    return { headers: [], data: [] };
+  }
+
+  const headers = Object.keys(jsonData[0]);
+  return { headers, data: jsonData };
 }
